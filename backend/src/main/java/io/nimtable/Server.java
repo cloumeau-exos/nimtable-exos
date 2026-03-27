@@ -254,6 +254,21 @@ public class Server {
                 new ServletHolder("distribution", new DistributionServlet(config)),
                 "/distribution/*");
 
+        // Initialize Polaris Management Client (for /api/me endpoint)
+        String polarisBaseUrl = System.getenv("POLARIS_BASE_URL");
+        String polarisMgmtClientId = System.getenv("POLARIS_MGMT_CLIENT_ID");
+        String polarisMgmtClientSecret = System.getenv("POLARIS_MGMT_CLIENT_SECRET");
+
+        if (polarisBaseUrl != null && polarisMgmtClientId != null && polarisMgmtClientSecret != null) {
+            PolarisManagementClient polarisClient =
+                    new PolarisManagementClient(polarisBaseUrl, polarisMgmtClientId, polarisMgmtClientSecret);
+            apiContext.addServlet(
+                    new ServletHolder("me", new MeServlet(polarisClient)), "/me");
+            LOG.info("Registered /api/me endpoint with Polaris Management API at {}", polarisBaseUrl);
+        } else {
+            LOG.warn("Polaris Management API credentials not configured — /api/me endpoint disabled");
+        }
+
         // Add route for each `/api/catalog/<catalog-name>/*` endpoints
         if (config.catalogs() != null) {
             for (Config.Catalog catalog : config.catalogs()) {
