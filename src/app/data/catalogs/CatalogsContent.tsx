@@ -58,6 +58,7 @@ import { useNamespaces } from "../hooks/useNamespaces"
 import { useCatalogs } from "../hooks/useCatalogs"
 import { useAllTables } from "../hooks/useTables"
 import { DataHierarchyHeader } from "@/components/data/DataHierarchyHeader"
+import { useUser } from "@/contexts/user-context"
 
 export function CatalogsContent() {
   const {
@@ -85,6 +86,7 @@ export function CatalogsContent() {
     string | null
   >(null)
   const router = useRouter()
+  const { isAdmin } = useUser()
 
   // Get catalog configurations
   const catalogConfigs = useQueries({
@@ -360,32 +362,34 @@ export function CatalogsContent() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="sm"
-                className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Add catalog
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setCreateModalOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Connect catalog
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setLocalCatalogOpen(true)}>
-                <FolderTreeIcon className="mr-2 h-4 w-4" />
-                Create local Iceberg catalog
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setMirrorModalOpen(true)}>
-                <ExternalLink className="mr-2 h-4 w-4" />
-                Mirror external catalog
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {isAdmin && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add catalog
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setCreateModalOpen(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Connect catalog
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLocalCatalogOpen(true)}>
+                  <FolderTreeIcon className="mr-2 h-4 w-4" />
+                  Create local Iceberg catalog
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setMirrorModalOpen(true)}>
+                  <ExternalLink className="mr-2 h-4 w-4" />
+                  Mirror external catalog
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </div>
 
@@ -521,17 +525,21 @@ export function CatalogsContent() {
                               Details
                             </Link>
                           </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                            onSelect={(e) => {
-                              e.preventDefault()
-                              setDisconnectCatalogName(catalog)
-                            }}
-                          >
-                            <Unlink className="h-4 w-4" />
-                            Disconnect
-                          </DropdownMenuItem>
+                          {isAdmin && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                onSelect={(e) => {
+                                  e.preventDefault()
+                                  setDisconnectCatalogName(catalog)
+                                }}
+                              >
+                                <Unlink className="h-4 w-4" />
+                                Disconnect
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>
