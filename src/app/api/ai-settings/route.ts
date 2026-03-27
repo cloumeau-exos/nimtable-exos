@@ -18,25 +18,19 @@ import { NextRequest, NextResponse } from "next/server"
 import { eq, sql } from "drizzle-orm"
 import { db } from "@/db/db"
 import { aiSettings } from "@/db/schema"
-import { verifyToken } from "@/lib/auth"
-import { AUTH_COOKIE_NAME } from "../../acc-api/const"
+import { getUserId } from "@/lib/user-id"
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get(AUTH_COOKIE_NAME)?.value
-    if (!token) {
+    const userId = getUserId(request)
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const payload = await verifyToken(token)
-    if (!payload) {
-      return NextResponse.json({ error: "Invalid token" }, { status: 401 })
     }
 
     const userSettings = await db
       .select()
       .from(aiSettings)
-      .where(eq(aiSettings.userId, Number(payload.id)))
+      .where(eq(aiSettings.userId, userId))
       .limit(1)
 
     if (userSettings.length === 0) {
@@ -69,14 +63,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get(AUTH_COOKIE_NAME)?.value
-    if (!token) {
+    const userId = getUserId(request)
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const payload = await verifyToken(token)
-    if (!payload) {
-      return NextResponse.json({ error: "Invalid token" }, { status: 401 })
     }
 
     const body = await request.json()
@@ -94,7 +83,7 @@ export async function POST(request: NextRequest) {
     const existingSettings = await db
       .select()
       .from(aiSettings)
-      .where(eq(aiSettings.userId, Number(payload.id)))
+      .where(eq(aiSettings.userId, userId))
       .limit(1)
 
     // Prepare settings data, only update API key if provided
@@ -115,11 +104,11 @@ export async function POST(request: NextRequest) {
       await db
         .update(aiSettings)
         .set(settingsData)
-        .where(eq(aiSettings.userId, Number(payload.id)))
+        .where(eq(aiSettings.userId, userId))
     } else {
       // Create new settings
       await db.insert(aiSettings).values({
-        userId: Number(payload.id),
+        userId: userId,
         ...settingsData,
       })
     }

@@ -16,32 +16,14 @@
 
 import { streamText } from "ai"
 import { getModel, systemPrompt, tools } from "@/lib/agent/utils"
-import { verifyToken } from "@/lib/auth"
-import { AUTH_COOKIE_NAME } from "../../../acc-api/const"
+import { getUserId } from "@/lib/user-id"
 
 export async function POST(req: Request) {
   try {
     const { messages } = await req.json()
 
-    // Get user ID for personalized AI settings
-    let userId: number | undefined
-    try {
-      const token = req.headers.get("cookie")?.includes(AUTH_COOKIE_NAME)
-        ? req.headers
-            .get("cookie")
-            ?.split(`${AUTH_COOKIE_NAME}=`)[1]
-            ?.split(";")[0]
-        : undefined
-
-      if (token) {
-        const payload = await verifyToken(token)
-        if (payload?.id) {
-          userId = Number(payload.id)
-        }
-      }
-    } catch (_error) {
-      console.log("Could not get user ID for AI settings, using default model")
-    }
+    // Get user ID for personalized AI settings (derived from OAuth2 proxy header)
+    const userId = getUserId(req) ?? undefined
 
     const model = await getModel(userId)
 
@@ -52,7 +34,7 @@ export async function POST(req: Request) {
 You are an expert in Apache Iceberg and Spark SQL. Help users explore their data lake by:
 
 1. **Data Discovery**: Use tools to explore catalogs, namespaces, and tables
-2. **Schema Analysis**: Get table schemas and explain column structures  
+2. **Schema Analysis**: Get table schemas and explain column structures
 3. **Metadata Inspection**: Examine table metadata and configuration details
 4. **Query Generation**: Write optimized Spark SQL queries using proper syntax with backticks for table references
 5. **Data Insights**: Provide meaningful analysis of query results

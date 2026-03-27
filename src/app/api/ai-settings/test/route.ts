@@ -17,22 +17,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
 import { generateText } from "ai"
-import { verifyToken } from "@/lib/auth"
-import { AUTH_COOKIE_NAME } from "../../../acc-api/const"
 import { db } from "@/db/db"
 import { aiSettings } from "@/db/schema"
 import { eq } from "drizzle-orm"
+import { getUserId } from "@/lib/user-id"
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get(AUTH_COOKIE_NAME)?.value
-    if (!token) {
+    const userId = getUserId(request)
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const payload = await verifyToken(token)
-    if (!payload) {
-      return NextResponse.json({ error: "Invalid token" }, { status: 401 })
     }
 
     const body = await request.json()
@@ -53,7 +47,7 @@ export async function POST(request: NextRequest) {
         const userSettings = await db
           .select()
           .from(aiSettings)
-          .where(eq(aiSettings.userId, Number(payload.id)))
+          .where(eq(aiSettings.userId, userId))
           .limit(1)
 
         if (userSettings.length > 0 && userSettings[0].apiKey) {

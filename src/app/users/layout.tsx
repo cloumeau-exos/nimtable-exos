@@ -1,9 +1,0 @@
-import { DashboardLayout } from "@/components/layouts/dashboard-layout"
-
-export default function UsersLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  return <DashboardLayout title="Users">{children}</DashboardLayout>
-}
