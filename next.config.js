@@ -4,6 +4,10 @@ const nextConfig = {
   // rewrites is only for development (pnpm run dev); it won't affect static export
   rewrites: () => [
     {
+      source: "/api/me",
+      destination: "http://localhost:8182/api/me",
+    },
+    {
       source: "/api/:path*",
       destination: "http://localhost:8182/api/:path*",
     },
