@@ -21,7 +21,7 @@ import "@/styles/animations.css"
 import "@/styles/globals.css"
 
 import { RefreshProvider } from "@/contexts/refresh-context"
-import { AuthProvider } from "@/contexts/auth-context"
+import { UserProvider } from "@/contexts/user-context"
 import { AIAgentProvider } from "@/contexts/ai-agent-context"
 import type { Metadata } from "next"
 import { Suspense } from "react"
@@ -56,7 +56,7 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             <ReactQueryProvider>
-              <AuthProvider>
+              <UserProvider>
                 <RefreshProvider>
                   <AIAgentProvider>
                     <SidebarProvider>
@@ -68,7 +68,7 @@ export default function RootLayout({
                     </SidebarProvider>
                   </AIAgentProvider>
                 </RefreshProvider>
-              </AuthProvider>
+              </UserProvider>
             </ReactQueryProvider>
           </ThemeProvider>
         </TooltipProvider>
