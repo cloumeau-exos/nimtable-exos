@@ -131,7 +131,7 @@ export function DataHierarchyHeader({
 
             {namespace && catalog && (
               <Link
-                href={`/data/namespaces?catalog=${catalogEncoded}&search=${namespaceSearchEncoded}`}
+                href={`/data/namespaces?catalog=${catalogEncoded}&namespace=${namespaceEncoded}`}
                 className="px-2 py-1 text-xs rounded bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                 title="Back to this namespace"
               >

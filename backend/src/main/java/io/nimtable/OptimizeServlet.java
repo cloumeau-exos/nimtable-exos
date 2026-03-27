@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.apache.hadoop.conf.Configuration;
 import org.apache.iceberg.*;
+import org.apache.iceberg.catalog.Namespace;
 import org.apache.iceberg.catalog.TableIdentifier;
 import org.apache.spark.sql.Row;
 import org.apache.spark.sql.SparkSession;
@@ -70,6 +71,15 @@ public class OptimizeServlet extends HttpServlet {
 
     private static final long DEFAULT_TARGET_FILE_SIZE_BYTES = 536870912L; // 512MB
 
+    /**
+     * Quote each segment of a dot-separated namespace for Spark SQL. e.g. "a.b.c" → "`a`.`b`.`c`"
+     */
+    private static String quoteNamespace(String namespace) {
+        return java.util.Arrays.stream(namespace.split("\\."))
+                .map(part -> "`" + part + "`")
+                .collect(Collectors.joining("."));
+    }
+
     public OptimizeServlet(Config config) {
         this.config = config;
         this.objectMapper = new ObjectMapper();
@@ -93,7 +103,7 @@ public class OptimizeServlet extends HttpServlet {
         sqlBuilder.append(
                 String.format(
                         "CALL `%s`.system.rewrite_data_files(table => '%s.%s'",
-                        catalogName, namespace, tableName));
+                        catalogName, quoteNamespace(namespace), tableName));
 
         if (strategy != null && !strategy.isEmpty()) {
             sqlBuilder.append(String.format(", strategy => '%s'", strategy));
@@ -140,7 +150,11 @@ public class OptimizeServlet extends HttpServlet {
         String sql =
                 String.format(
                         "CALL `%s`.system.expire_snapshots(table => '%s.%s', older_than => TIMESTAMP '%s', retain_last => %d)",
-                        catalogName, namespace, tableName, timestampStr, minSnapshotsToKeep);
+                        catalogName,
+                        quoteNamespace(namespace),
+                        tableName,
+                        timestampStr,
+                        minSnapshotsToKeep);
         logger.info("Executing expire snapshots SQL: {}", sql);
         Row result = spark.sql(sql).collectAsList().get(0);
 
@@ -164,7 +178,7 @@ public class OptimizeServlet extends HttpServlet {
         String sql =
                 String.format(
                         "CALL `%s`.system.remove_orphan_files(table => '%s.%s', older_than => TIMESTAMP '%s')",
-                        catalogName, namespace, tableName, timestampStr);
+                        catalogName, quoteNamespace(namespace), tableName, timestampStr);
         logger.info("Executing remove orphan files SQL: {}", sql);
         List<Row> result = spark.sql(sql).collectAsList();
         return new CleanOrphanFilesResult(
@@ -224,7 +238,9 @@ public class OptimizeServlet extends HttpServlet {
         try {
             table =
                     CatalogUtil.buildIcebergCatalog(catalogName, properties, new Configuration())
-                            .loadTable(TableIdentifier.of(namespace, tableName));
+                            .loadTable(
+                                    TableIdentifier.of(
+                                            Namespace.of(namespace.split("\\.")), tableName));
         } catch (Exception e) {
             logger.error("Failed to load table: {}.{}", namespace, tableName, e);
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
