@@ -12,7 +12,6 @@ import {
   LogOut,
   Settings,
   UserIcon,
-  Users,
 } from "lucide-react"
 import {
   DropdownMenu,
@@ -21,7 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useAuth } from "@/contexts/auth-context"
+import { useUser } from "@/contexts/user-context"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 
@@ -32,13 +31,11 @@ export function DashboardLayout({
   title: string
   children: React.ReactNode
 }) {
-  const { user, logout } = useAuth()
+  const { user, logout } = useUser()
   const searchParams = useSearchParams()
   const catalogParam = searchParams.get("catalog")
 
-  const username = user?.profile?.firstName
-    ? `${user.profile.firstName} ${user.profile.lastName}`
-    : user?.username || ""
+  const displayName = user?.email?.split("@")[0]?.replace(".", " ") ?? ""
 
   return (
     <div className="relative flex h-screen max-h-screen overflow-hidden w-full bg-gray-50">
@@ -67,7 +64,7 @@ export function DashboardLayout({
                 <DropdownMenuTrigger className="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-gray-100">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
                     <UserIcon className="w-4 h-4" />
-                    <span> {username}</span>
+                    <span> {displayName}</span>
                     <ChevronDown className="w-4 h-4" />
                   </div>
                 </DropdownMenuTrigger>
@@ -82,12 +79,6 @@ export function DashboardLayout({
                     <Link href="/settings/ai">
                       <Bot className="mr-2 h-4 w-4" />
                       <span>AI Settings</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer" asChild>
-                    <Link href="/users">
-                      <Users className="mr-2 h-4 w-4" />
-                      <span>Users</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
