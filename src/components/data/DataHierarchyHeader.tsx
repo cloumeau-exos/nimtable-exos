@@ -7,6 +7,7 @@ type Props = {
   current: "catalogs" | "namespaces" | "tables" | "table"
   catalog?: string | null
   namespace?: string | null
+  namespaceKey?: string | null
   table?: string | null
   count?: number
   rightSlot?: React.ReactNode
@@ -16,13 +17,17 @@ export function DataHierarchyHeader({
   current,
   catalog,
   namespace,
+  namespaceKey,
   table,
   count,
   rightSlot,
 }: Props) {
   const catalogEncoded = encodeURIComponent(catalog || "")
   const namespaceEncoded = encodeURIComponent(namespace || "")
-  const namespaceSearchEncoded = namespaceEncoded
+  const namespaceKeyQuery =
+    namespaceKey && namespaceKey.length > 0
+      ? `&namespaceKey=${encodeURIComponent(namespaceKey)}`
+      : ""
   const tableSearchEncoded = encodeURIComponent(table || "")
 
   const title =
@@ -62,7 +67,7 @@ export function DataHierarchyHeader({
       label: "Tables",
       href:
         catalog && namespace
-          ? `/data/tables?catalog=${catalogEncoded}&namespace=${namespaceEncoded}`
+          ? `/data/tables?catalog=${catalogEncoded}&namespace=${namespaceEncoded}${namespaceKeyQuery}`
           : "/data/tables",
     })
   }
@@ -131,7 +136,7 @@ export function DataHierarchyHeader({
 
             {namespace && catalog && (
               <Link
-                href={`/data/namespaces?catalog=${catalogEncoded}&namespace=${namespaceEncoded}`}
+                href={`/data/namespaces?catalog=${catalogEncoded}&namespace=${namespaceEncoded}${namespaceKeyQuery}`}
                 className="px-2 py-1 text-xs rounded bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                 title="Back to this namespace"
               >
@@ -141,7 +146,7 @@ export function DataHierarchyHeader({
 
             {table && catalog && namespace && (
               <Link
-                href={`/data/tables?catalog=${catalogEncoded}&namespace=${namespaceEncoded}&search=${tableSearchEncoded}`}
+                href={`/data/tables?catalog=${catalogEncoded}&namespace=${namespaceEncoded}${namespaceKeyQuery}&search=${tableSearchEncoded}`}
                 className="px-2 py-1 text-xs rounded bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
                 title="Back to tables list filtered to this table"
               >

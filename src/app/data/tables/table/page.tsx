@@ -23,6 +23,7 @@ export default function TablePage() {
   const router = useRouter()
   const catalog = params.get("catalog")
   const namespace = params.get("namespace")
+  const namespaceKey = params.get("namespaceKey")
   const table = params.get("table")
   const tab = params.get("tab")
   const hasNamespace = catalog && namespace
@@ -31,7 +32,8 @@ export default function TablePage() {
   const { data, isFetching, isRefetching, refetch } = useTableData(
     catalog as string,
     namespace as string,
-    table as string
+    table as string,
+    namespaceKey as string | undefined
   )
 
   const [showOptimizeSheet, setShowOptimizeSheet] = useState(false)
@@ -59,7 +61,11 @@ export default function TablePage() {
     router.replace(
       `/data/tables?catalog=${encodeURIComponent(
         catalog as string
-      )}&namespace=${encodeURIComponent(namespace as string)}`
+      )}&namespace=${encodeURIComponent(namespace as string)}${
+        namespaceKey
+          ? `&namespaceKey=${encodeURIComponent(namespaceKey)}`
+          : ""
+      }`
     )
     return null
   }
@@ -101,6 +107,7 @@ export default function TablePage() {
           current="table"
           catalog={catalog}
           namespace={namespace}
+          namespaceKey={namespaceKey}
           table={table}
           rightSlot={
             <div className="flex items-center gap-2">

@@ -11,8 +11,20 @@ export const useCatalogStats = (
   // Get table metadata for each table
   const tableMetadataQueries = useQueries({
     queries: tables.map((table) => ({
-      queryKey: ["table-metadata", table.catalog, table.namespace, table.table],
-      queryFn: () => loadTableData(table.catalog, table.namespace, table.table),
+      queryKey: [
+        "table-metadata",
+        table.catalog,
+        table.namespace,
+        table.namespaceKey,
+        table.table,
+      ],
+      queryFn: () =>
+        loadTableData(
+          table.catalog,
+          table.namespace,
+          table.table,
+          table.namespaceKey
+        ),
       enabled: !!table.catalog && !!table.namespace && !!table.table,
     })),
   })
@@ -20,7 +32,7 @@ export const useCatalogStats = (
   const tableMetadataMap = tableMetadataQueries.reduce(
     (acc, query, index) => {
       if (query.data && tables[index]) {
-        const key = `${tables[index].catalog}.${tables[index].namespace}.${tables[index].table}`
+        const key = `${tables[index].catalog}.${tables[index].namespaceKey}.${tables[index].table}`
         acc[key] = query.data
       }
       return acc
@@ -48,7 +60,7 @@ export const useCatalogStats = (
             ? new Date(
                 Math.max(
                   ...catalogTables.map((t) => {
-                    const key = `${t.catalog}.${t.namespace}.${t.table}`
+                    const key = `${t.catalog}.${t.namespaceKey}.${t.table}`
                     return (
                       tableMetadataMap[key]?.metadata?.["last-updated-ms"] || 0
                     )

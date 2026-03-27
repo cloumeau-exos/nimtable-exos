@@ -25,6 +25,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +54,9 @@ public class PolarisManagementClient {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
-        this.httpClient = HttpClient.newHttpClient();
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
         this.objectMapper = new ObjectMapper();
     }
 
@@ -80,6 +83,7 @@ public class PolarisManagementClient {
                 HttpRequest.newBuilder()
                         .uri(URI.create(baseUrl + "/api/catalog/v1/oauth/tokens"))
                         .header("Content-Type", "application/x-www-form-urlencoded")
+                        .timeout(Duration.ofSeconds(10))
                         .POST(HttpRequest.BodyPublishers.ofString(body))
                         .build();
 
@@ -143,6 +147,7 @@ public class PolarisManagementClient {
                                                 + "/principal-roles"))
                         .header("Authorization", "Bearer " + token)
                         .header("Accept", "application/json")
+                        .timeout(Duration.ofSeconds(10))
                         .GET()
                         .build();
 
@@ -152,6 +157,15 @@ public class PolarisManagementClient {
         if (response.statusCode() == 404) {
             LOG.warn("Principal '{}' not found in Polaris, returning empty roles.", principalName);
             return List.of();
+        }
+
+        if (response.statusCode() == 401) {
+            this.cachedToken = null;
+            throw new IOException(
+                    "Unauthorized fetching principal roles for '"
+                            + principalName
+                            + "'. Token invalidated. Status: 401 Body: "
+                            + response.body());
         }
 
         if (response.statusCode() != 200) {
@@ -186,11 +200,19 @@ public class PolarisManagementClient {
                         .uri(URI.create(baseUrl + "/api/management/v1/catalogs"))
                         .header("Authorization", "Bearer " + token)
                         .header("Accept", "application/json")
+                        .timeout(Duration.ofSeconds(10))
                         .GET()
                         .build();
 
         HttpResponse<String> response =
                 httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() == 401) {
+            this.cachedToken = null;
+            throw new IOException(
+                    "Unauthorized fetching catalogs from Polaris. Token invalidated. Status: 401 Body: "
+                            + response.body());
+        }
 
         if (response.statusCode() != 200) {
             throw new IOException(

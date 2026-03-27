@@ -36,6 +36,8 @@ type CatalogExplorerProps = {
 type NamespaceNodeProps = {
   catalog: string
   namespace: string
+  namespaceKey: string
+  label?: string
   depth: number
   mode: TreeMode
   onSelectTable?: CatalogExplorerProps["onSelectTable"]
@@ -54,6 +56,8 @@ type CatalogRootProps = {
 function NamespaceNode({
   catalog,
   namespace,
+  namespaceKey,
+  label,
   depth,
   mode,
   onSelectTable,
@@ -68,7 +72,8 @@ function NamespaceNode({
   const [isOpen, setIsOpen] = useState(shouldAutoOpen)
   const { data, isFetching } = useNamespaceChildren(
     catalog,
-    namespace || undefined
+    namespace || undefined,
+    namespaceKey || undefined
   )
   const hasChildren =
     (data?.namespaces?.length || 0) > 0 || (data?.tables?.length || 0) > 0
@@ -88,9 +93,11 @@ function NamespaceNode({
           setIsOpen((prev) => !prev)
           if (mode === "navigate" && namespace) {
             router.push(
-              `/data/tables?catalog=${encodeURIComponent(
+              `/data/namespaces?catalog=${encodeURIComponent(
                 catalog
-              )}&namespace=${encodeURIComponent(namespace)}`
+              )}&namespace=${encodeURIComponent(
+                namespace
+              )}&namespaceKey=${encodeURIComponent(namespaceKey)}`
             )
           }
         }}
@@ -114,7 +121,7 @@ function NamespaceNode({
             activeNamespace === namespace && "font-semibold text-foreground"
           )}
         >
-          {namespace || "(root)"}
+          {label || namespace || "(root)"}
         </span>
       </button>
 
@@ -125,6 +132,8 @@ function NamespaceNode({
               key={child.name}
               catalog={catalog}
               namespace={child.name}
+              namespaceKey={child.key}
+              label={child.shortName}
               depth={depth + 1}
               mode={mode}
               onSelectTable={onSelectTable}
@@ -156,6 +165,8 @@ function NamespaceNode({
                       catalog
                     )}&namespace=${encodeURIComponent(
                       namespace
+                    )}&namespaceKey=${encodeURIComponent(
+                      namespaceKey
                     )}&table=${encodeURIComponent(table)}`}
                     className={cn(
                       "flex items-center gap-2 rounded px-2 py-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors",
@@ -201,6 +212,8 @@ function CatalogRoot({
           key={ns.name}
           catalog={catalog}
           namespace={ns.name}
+          namespaceKey={ns.key}
+          label={ns.shortName}
           depth={1}
           mode={mode}
           onSelectTable={onSelectTable}

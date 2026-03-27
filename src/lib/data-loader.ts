@@ -35,6 +35,50 @@ function catalogApi(catalog: string, inBrowser: boolean = true) {
   })
 }
 
+function encodeNamespacePartsPath(parts: string[]): string {
+  return parts.map(encodeURIComponent).join("%1F")
+}
+
+function encodeNamespacePartsParam(parts: string[]): string {
+  return parts.join("\x1F")
+}
+
+export function namespacePartsToKey(parts: string[]): string {
+  return JSON.stringify(parts)
+}
+
+export function namespaceKeyToParts(namespaceKey?: string | null): string[] {
+  if (!namespaceKey) {
+    return []
+  }
+
+  try {
+    const parsed = JSON.parse(namespaceKey)
+    if (!Array.isArray(parsed)) {
+      return []
+    }
+
+    return parsed
+      .map((part) => `${part ?? ""}`.trim())
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+function resolveNamespaceParts(
+  namespace: string,
+  namespaceKey?: string | null
+): string[] {
+  const keyParts = namespaceKeyToParts(namespaceKey)
+  if (keyParts.length > 0) {
+    return keyParts
+  }
+
+  const trimmedNamespace = namespace.trim()
+  return trimmedNamespace ? [trimmedNamespace] : []
+}
+
 // Helper function to detect if we're running in browser
 function isBrowser() {
   return typeof window !== "undefined"
@@ -65,6 +109,7 @@ export async function loadCatalogNames(): Promise<string[]> {
 export interface NamespaceTables {
   name: string // full namespace name
   shortName: string // last part of the namespace name
+  key: string
   tables: string[]
   children: NamespaceTables[]
 }
@@ -72,6 +117,7 @@ export interface NamespaceTables {
 export interface NamespaceChild {
   name: string
   shortName: string
+  key: string
 }
 
 export interface NamespaceChildren {
@@ -98,14 +144,16 @@ export async function loadNamespacesAndTables(
 
     // Root (empty) namespace isn't a real namespace; don't query tables for it.
     const tablesResponse = namespaceName
-      ? await api.v1.listTables(namespaceName)
+      ? await api.v1.listTables(encodeNamespacePartsPath(normalized || namespace))
       : { identifiers: [] as any[] }
 
     // Get child namespaces
     // Important: do NOT send `parent` when it is empty, otherwise Iceberg REST
     // servers may interpret it as an empty namespace and return 404.
     const childNamespacesResponse = namespaceName
-      ? await api.v1.listNamespaces({ parent: namespaceName })
+      ? await api.v1.listNamespaces({
+          parent: encodeNamespacePartsParam(normalized || namespace),
+        })
       : await api.v1.listNamespaces()
     const childNamespaces = childNamespacesResponse.namespaces || []
 
@@ -132,6 +180,7 @@ export async function loadNamespacesAndTables(
       shortName: (normalized || namespace)[
         (normalized || namespace).length - 1
       ],
+      key: namespacePartsToKey(normalized || namespace),
       tables: sortedTables,
       children: sortedChildren,
     }
@@ -158,18 +207,22 @@ export async function loadNamespacesAndTables(
  */
 export async function loadNamespaceChildren(
   catalog: string,
-  parentNamespace?: string
+  parentNamespace?: string,
+  parentNamespaceKey?: string
 ): Promise<NamespaceChildren> {
   const api = catalogApi(catalog, isBrowser())
   const trimmedParent = parentNamespace?.trim()
+  const parentParts = trimmedParent
+    ? resolveNamespaceParts(trimmedParent, parentNamespaceKey)
+    : []
 
   const namespacePromise = trimmedParent
-    ? api.v1.listNamespaces({ parent: trimmedParent })
+    ? api.v1.listNamespaces({ parent: encodeNamespacePartsParam(parentParts) })
     : api.v1.listNamespaces()
 
   // Tables exist only under a concrete namespace; root has no tables.
   const tablesPromise = trimmedParent
-    ? api.v1.listTables(trimmedParent)
+    ? api.v1.listTables(encodeNamespacePartsPath(parentParts))
     : Promise.resolve({ identifiers: [] as Array<{ name: string }> })
 
   const [namespaceResp, tablesResp] = await Promise.all([
@@ -184,6 +237,7 @@ export async function loadNamespaceChildren(
       .map((ns) => ({
         name: ns.join("."),
         shortName: ns[ns.length - 1],
+        key: namespacePartsToKey(ns),
       }))
       .sort((a, b) => a.shortName.localeCompare(b.shortName)) || []
 
@@ -244,20 +298,28 @@ export async function getCatalogDetails(
 export async function loadTableData(
   catalog: string,
   namespace: string,
-  table: string
+  table: string,
+  namespaceKey?: string
 ): Promise<LoadTableResult> {
   const api = catalogApi(catalog, isBrowser())
-  const response = await api.v1.loadTable(namespace, table)
+  const response = await api.v1.loadTable(
+    encodeNamespacePartsPath(resolveNamespaceParts(namespace, namespaceKey)),
+    table
+  )
   return response
 }
 
 export async function dropTable(
   catalog: string,
   namespace: string,
-  table: string
+  table: string,
+  namespaceKey?: string
 ): Promise<void> {
   const api = catalogApi(catalog)
-  await api.v1.dropTable(namespace, table)
+  await api.v1.dropTable(
+    encodeNamespacePartsPath(resolveNamespaceParts(namespace, namespaceKey)),
+    table
+  )
 }
 
 export async function renameTable(
@@ -429,13 +491,17 @@ export interface NamespaceTable {
 
 export async function getNamespaceTables(
   catalog: string,
-  namespace: string
+  namespace: string,
+  namespaceKey?: string
 ): Promise<NamespaceTable[]> {
   const api = catalogApi(catalog)
-  const response = await api.v1.listTables(namespace)
+  const resolvedNamespace = encodeNamespacePartsPath(
+    resolveNamespaceParts(namespace, namespaceKey)
+  )
+  const response = await api.v1.listTables(resolvedNamespace)
   return (await Promise.all(
     response.identifiers?.map(async (table) => {
-      const tableResponse = await api.v1.loadTable(namespace, table.name)
+      const tableResponse = await api.v1.loadTable(resolvedNamespace, table.name)
       return {
         name: table.name,
         formatVersion: tableResponse.metadata["format-version"] || "",

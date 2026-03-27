@@ -30,6 +30,7 @@ export function TablesContent() {
   const searchParams = useSearchParams()
   const catalogFromUrl = searchParams.get("catalog")
   const namespaceFromUrl = searchParams.get("namespace")
+  const namespaceKeyFromUrl = searchParams.get("namespaceKey")
   const searchFromUrl = searchParams.get("search") || ""
 
   const { tables, isLoading, isFileDistributionLoading } = useAllTables()
@@ -108,6 +109,7 @@ export function TablesContent() {
         current="tables"
         catalog={catalogFromUrl}
         namespace={namespaceFromUrl}
+        namespaceKey={namespaceKeyFromUrl}
         count={filteredTables.length}
         rightSlot={
           <div className="flex items-center gap-2">
@@ -272,7 +274,7 @@ export function TablesContent() {
                       className="group hover:bg-table-row-hover transition-colors cursor-pointer"
                       onClick={() => {
                         router.push(
-                          `/data/tables/table?catalog=${table.catalog}&namespace=${table.namespace}&table=${table.table}`
+                          `/data/tables/table?catalog=${encodeURIComponent(table.catalog)}&namespace=${encodeURIComponent(table.namespace)}&namespaceKey=${encodeURIComponent(table.namespaceKey)}&table=${encodeURIComponent(table.table)}`
                         )
                       }}
                     >

@@ -6,6 +6,7 @@ export interface Namespace {
   id: string
   name: string
   catalog: string
+  key: string
   tableCount: number
   tables: string[]
 }
@@ -26,13 +27,24 @@ export function useNamespaces(catalogs: string[]) {
     .flatMap((query, index) => {
       if (!query.data) return []
       const catalog = catalogs?.[index] || ""
-      return query.data.map((ns) => ({
-        id: ns.name,
-        name: ns.shortName,
-        catalog: catalog,
-        tableCount: ns.tables.length,
-        tables: ns.tables,
-      }))
+
+      const flattenNamespaces = (
+        namespaces: (typeof query.data)[number][]
+      ): Namespace[] => {
+        return namespaces.flatMap((ns) => [
+          {
+            id: `${catalog}:${ns.name}`,
+            name: ns.name,
+            catalog,
+            key: ns.key,
+            tableCount: ns.tables.length,
+            tables: ns.tables,
+          },
+          ...flattenNamespaces(ns.children),
+        ])
+      }
+
+      return flattenNamespaces(query.data)
     })
     .filter(Boolean)
 

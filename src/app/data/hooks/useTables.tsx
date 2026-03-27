@@ -7,6 +7,7 @@ export interface Table {
   table: string
   catalog: string
   namespace: string
+  namespaceKey: string
   ranges: {
     [range: string]: DistributionItem
   }
@@ -34,6 +35,7 @@ export const useAllTables = () => {
       return {
         table: table,
         namespace: namespace.name,
+        namespaceKey: namespace.key,
         catalog: namespace.catalog,
       }
     })
@@ -43,7 +45,13 @@ export const useAllTables = () => {
     queries:
       tablesNames.map((table) => {
         return {
-          queryKey: ["tables", table.catalog, table.namespace, table.table],
+          queryKey: [
+            "tables",
+            table.catalog,
+            table.namespace,
+            table.namespaceKey,
+            table.table,
+          ],
           queryFn: () =>
             getFileDistribution(
               table.catalog,
@@ -55,6 +63,7 @@ export const useAllTables = () => {
                 table: table.table,
                 catalog: table.catalog,
                 namespace: table.namespace,
+                namespaceKey: table.namespaceKey,
               }
             }),
           enabled: !!table.catalog && !!table.namespace && !!table.table,
