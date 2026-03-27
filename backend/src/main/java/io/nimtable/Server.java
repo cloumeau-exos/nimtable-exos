@@ -165,8 +165,7 @@ public class Server {
             String polarisBaseUrl = System.getenv("POLARIS_BASE_URL");
 
             if ("rest".equalsIgnoreCase(catalogType) && polarisBaseUrl != null) {
-                LOG.info(
-                        "Registering REST catalog {} as Polaris proxy (token passthrough)", name);
+                LOG.info("Registering REST catalog {} as Polaris proxy (token passthrough)", name);
 
                 final boolean wasStarted = apiContext.isStarted();
                 if (wasStarted) {
@@ -288,14 +287,19 @@ public class Server {
         String polarisMgmtClientId = System.getenv("POLARIS_MGMT_CLIENT_ID");
         String polarisMgmtClientSecret = System.getenv("POLARIS_MGMT_CLIENT_SECRET");
 
-        if (polarisBaseUrl != null && polarisMgmtClientId != null && polarisMgmtClientSecret != null) {
+        if (polarisBaseUrl != null
+                && polarisMgmtClientId != null
+                && polarisMgmtClientSecret != null) {
             PolarisManagementClient polarisClient =
-                    new PolarisManagementClient(polarisBaseUrl, polarisMgmtClientId, polarisMgmtClientSecret);
-            apiContext.addServlet(
-                    new ServletHolder("me", new MeServlet(polarisClient)), "/me");
-            LOG.info("Registered /api/me endpoint with Polaris Management API at {}", polarisBaseUrl);
+                    new PolarisManagementClient(
+                            polarisBaseUrl, polarisMgmtClientId, polarisMgmtClientSecret);
+            apiContext.addServlet(new ServletHolder("me", new MeServlet(polarisClient)), "/me");
+            LOG.info(
+                    "Registered /api/me endpoint with Polaris Management API at {}",
+                    polarisBaseUrl);
         } else {
-            LOG.warn("Polaris Management API credentials not configured — /api/me endpoint disabled");
+            LOG.warn(
+                    "Polaris Management API credentials not configured — /api/me endpoint disabled");
         }
 
         // Add route for each `/api/catalog/<catalog-name>/*` endpoints

@@ -54,9 +54,7 @@ public class PolarisManagementClient {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
+        this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
         this.objectMapper = new ObjectMapper();
     }
 
@@ -65,7 +63,9 @@ public class PolarisManagementClient {
      * expired.
      */
     private synchronized String getAccessToken() throws IOException, InterruptedException {
-        if (cachedToken != null && tokenExpiresAt != null && Instant.now().isBefore(tokenExpiresAt)) {
+        if (cachedToken != null
+                && tokenExpiresAt != null
+                && Instant.now().isBefore(tokenExpiresAt)) {
             return cachedToken;
         }
 

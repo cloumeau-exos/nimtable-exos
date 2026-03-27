@@ -45,7 +45,8 @@ public class MeServlet extends HttpServlet {
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            MAPPER.writeValue(response.getWriter(), Map.of("error", "No Authorization header provided"));
+            MAPPER.writeValue(
+                    response.getWriter(), Map.of("error", "No Authorization header provided"));
             return;
         }
 
@@ -54,7 +55,8 @@ public class MeServlet extends HttpServlet {
 
         if (email == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            MAPPER.writeValue(response.getWriter(), Map.of("error", "Could not extract email from token"));
+            MAPPER.writeValue(
+                    response.getWriter(), Map.of("error", "Could not extract email from token"));
             return;
         }
 
@@ -81,7 +83,8 @@ public class MeServlet extends HttpServlet {
         try {
             String[] parts = token.split("\\.");
             if (parts.length < 2) return null;
-            String payload = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+            String payload =
+                    new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
             var json = MAPPER.readTree(payload);
             if (json.has("preferred_username")) return json.get("preferred_username").asText();
             if (json.has("email")) return json.get("email").asText();

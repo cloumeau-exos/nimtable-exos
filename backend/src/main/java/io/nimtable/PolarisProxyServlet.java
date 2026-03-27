@@ -55,8 +55,7 @@ public class PolarisProxyServlet extends HttpServlet {
                         ? polarisBaseUrl.substring(0, polarisBaseUrl.length() - 1)
                         : polarisBaseUrl;
         this.catalogName = catalogName;
-        this.httpClient =
-                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+        this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     }
 
     @Override
@@ -79,9 +78,7 @@ public class PolarisProxyServlet extends HttpServlet {
         }
 
         HttpRequest.Builder builder =
-                HttpRequest.newBuilder()
-                        .uri(URI.create(targetUrl))
-                        .timeout(Duration.ofSeconds(60));
+                HttpRequest.newBuilder().uri(URI.create(targetUrl)).timeout(Duration.ofSeconds(60));
 
         // Forward headers including Authorization
         var headerNames = req.getHeaderNames();
