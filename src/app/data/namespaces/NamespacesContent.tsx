@@ -287,6 +287,9 @@ export function NamespacesContent() {
                         className="px-6 py-8 text-center text-gray-500"
                       >
                         No namespaces or tables found
+                        <p className="text-sm text-muted-foreground mt-2">
+                          Not seeing what you expect? Contact your admin to request access.
+                        </p>
                       </td>
                     </tr>
                   )}
@@ -337,6 +340,9 @@ export function NamespacesContent() {
         {!isHierarchical && filteredNamespaces.length === 0 && (
           <div className="py-8 text-center text-gray-500">
             No namespaces found matching your criteria
+            <p className="text-sm text-muted-foreground mt-2">
+              Not seeing what you expect? Contact your admin to request access.
+            </p>
           </div>
         )}
       </div>

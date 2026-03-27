@@ -241,6 +241,9 @@ export function TablesContent() {
           <div className="flex-1 overflow-auto p-6">
             <div className="py-8 text-center text-gray-500">
               No tables found matching your criteria
+              <p className="text-sm text-muted-foreground mt-2">
+                Not seeing what you expect? Contact your admin to request access.
+              </p>
             </div>
           </div>
         </Choose.When>
