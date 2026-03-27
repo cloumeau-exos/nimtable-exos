@@ -161,6 +161,35 @@ public class Server {
             unregisterCatalog(name);
         }
         try {
+            String catalogType = properties.get("type");
+            String polarisBaseUrl = System.getenv("POLARIS_BASE_URL");
+
+            if ("rest".equalsIgnoreCase(catalogType) && polarisBaseUrl != null) {
+                LOG.info(
+                        "Registering REST catalog {} as Polaris proxy (token passthrough)", name);
+
+                final boolean wasStarted = apiContext.isStarted();
+                if (wasStarted) {
+                    apiContext.stop();
+                }
+                removeCatalogServletMappings(name);
+
+                PolarisProxyServlet proxyServlet = new PolarisProxyServlet(polarisBaseUrl, name);
+                ServletHolder servletHolder =
+                        new ServletHolder("iceberg-rest-" + name, proxyServlet);
+                apiContext.getServletHandler().addServlet(servletHolder);
+                ServletMapping mapping = new ServletMapping();
+                mapping.setServletName(servletHolder.getName());
+                mapping.setPathSpec("/catalog/" + name + "/*");
+                apiContext.getServletHandler().addServletMapping(mapping);
+
+                if (wasStarted) {
+                    apiContext.start();
+                }
+                LOG.info("Successfully registered Polaris proxy catalog: {}", name);
+                return;
+            }
+
             org.apache.iceberg.catalog.Catalog icebergCatalog =
                     CatalogUtil.buildIcebergCatalog(name, properties, new Configuration());
 
