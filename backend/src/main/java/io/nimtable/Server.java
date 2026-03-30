@@ -24,7 +24,6 @@ import io.nimtable.db.repository.CatalogRepository;
 import io.nimtable.schedule.ScheduleManager;
 import io.nimtable.spark.LocalSpark;
 import java.io.File;
-import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -36,6 +35,8 @@ import org.apache.hadoop.conf.Configuration;
 import org.apache.iceberg.CatalogUtil;
 import org.apache.iceberg.rest.RESTCatalogAdapter;
 import org.apache.iceberg.rest.RESTCatalogServlet;
+import org.eclipse.jetty.server.HttpConfiguration;
+import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.handler.HandlerList;
 import org.eclipse.jetty.servlet.ServletContextHandler;
 import org.eclipse.jetty.servlet.ServletHolder;
@@ -173,7 +174,21 @@ public class Server {
                 }
                 removeCatalogServletMappings(name);
 
-                PolarisProxyServlet proxyServlet = new PolarisProxyServlet(polarisBaseUrl, name);
+                // Prefer the management service credentials (env vars) over the
+                // catalog-stored credential, as they are known-valid for Polaris auth.
+                String clientId = System.getenv("POLARIS_MGMT_CLIENT_ID");
+                String clientSecret = System.getenv("POLARIS_MGMT_CLIENT_SECRET");
+                String credential =
+                        (clientId != null && clientSecret != null)
+                                ? clientId + ":" + clientSecret
+                                : properties.get("credential");
+                String oauth2Uri =
+                        properties.getOrDefault(
+                                "oauth2-server-uri",
+                                polarisBaseUrl + "/api/catalog/v1/oauth/tokens");
+                String scope = properties.getOrDefault("scope", "PRINCIPAL_ROLE:ALL");
+                PolarisProxyServlet proxyServlet =
+                        new PolarisProxyServlet(polarisBaseUrl, name, credential, oauth2Uri, scope);
                 ServletHolder servletHolder =
                         new ServletHolder("iceberg-rest-" + name, proxyServlet);
                 apiContext.getServletHandler().addServlet(servletHolder);
@@ -333,9 +348,15 @@ public class Server {
         // Create handler list with API context
         HandlerList handlers = new HandlerList();
         handlers.addHandler(apiContext);
-        org.eclipse.jetty.server.Server httpServer =
-                new org.eclipse.jetty.server.Server(
-                        new InetSocketAddress(config.server().host(), config.server().port()));
+        org.eclipse.jetty.server.Server httpServer = new org.eclipse.jetty.server.Server();
+        ServerConnector connector = new ServerConnector(httpServer);
+        connector.setHost(config.server().host());
+        connector.setPort(config.server().port());
+        HttpConfiguration httpConfig = new HttpConfiguration();
+        httpConfig.setRequestHeaderSize(32768);
+        connector.addConnectionFactory(
+                new org.eclipse.jetty.server.HttpConnectionFactory(httpConfig));
+        httpServer.addConnector(connector);
         httpServer.setHandler(handlers);
 
         // Add listener bean to close PersistenceManager and ScheduleManager on shutdown

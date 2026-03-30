@@ -47,15 +47,22 @@ export function middleware(request: NextRequest) {
     }
 
     const destination = `${javaApiBaseUrl}${pathname}${request.nextUrl.search}`
-    const response = NextResponse.rewrite(new URL(destination))
 
-    // Forward the Azure AD token from OAuth2 proxy to the Java backend
+    // Strip OAuth2 proxy bloat and only forward essential headers to the backend.
+    // Forwarding all headers (cookies, OAuth2 tokens) exceeds Jetty's header size limit.
     const accessToken = request.headers.get("x-forwarded-access-token")
+    const requestHeaders = new Headers()
     if (accessToken) {
-      response.headers.set("Authorization", `Bearer ${accessToken}`)
+      requestHeaders.set("Authorization", `Bearer ${accessToken}`)
     }
+    const contentType = request.headers.get("content-type")
+    if (contentType) requestHeaders.set("Content-Type", contentType)
+    const accept = request.headers.get("accept")
+    if (accept) requestHeaders.set("Accept", accept)
 
-    return response
+    return NextResponse.rewrite(new URL(destination), {
+      request: { headers: requestHeaders },
+    })
   }
 
   // Proxy /api/me to the Java backend
@@ -69,14 +76,16 @@ export function middleware(request: NextRequest) {
     }
 
     const destination = `${javaApiBaseUrl}/api/me`
-    const response = NextResponse.rewrite(new URL(destination))
 
     const accessToken = request.headers.get("x-forwarded-access-token")
+    const requestHeaders = new Headers()
     if (accessToken) {
-      response.headers.set("Authorization", `Bearer ${accessToken}`)
+      requestHeaders.set("Authorization", `Bearer ${accessToken}`)
     }
 
-    return response
+    return NextResponse.rewrite(new URL(destination), {
+      request: { headers: requestHeaders },
+    })
   }
 
   // All other paths: just pass through (OAuth2 proxy handles auth)
